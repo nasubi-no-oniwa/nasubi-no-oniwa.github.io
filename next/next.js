@@ -71,7 +71,7 @@
 
     function pick() {
       // この画面に並べない組み合わせ（名前は数字で持つ）
-      var SK = [792817, 950837, 923222, 213865, 483289, 663590, 322183];
+      var SK = [322183];
       var sk = function (g) { var h = 7, i; g = g || ''; for (i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) % 1000003; return SK.indexOf(h) >= 0; };
       var ok = function (x) { return x && x.g !== C.g && !x.ex && !(ADS && sk(x.g)); };
       // 固定の作品（pin）は「注目」、それ以外は本当の順位で「いま1位」「いま2位」
