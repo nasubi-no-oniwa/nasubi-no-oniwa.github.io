@@ -1,0 +1,43 @@
+# index.html（作品一覧）を上げたら、次のゲームの「最新作」をすぐ作りなおす（1時間ごとの自動実行を待たない）
+name: 次のゲーム：最新作を作りなおす
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'tools/next-new.mjs'
+      - '.github/workflows/next-new.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: next-new
+  cancel-in-progress: false
+jobs:
+  new:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 最新作を作りなおす
+        id: mk
+        run: node tools/next-new.mjs
+      - name: 上げる（ほかの書きこみと重なったら取りこんでやりなおす）
+        if: steps.mk.outputs.changed == '1'
+        run: |
+          git config user.name "nasubi-no-oniwa"
+          git config user.email "nasubi-no-oniwa@users.noreply.github.com"
+          git add next/next.json
+          git commit -m "次のゲーム：最新作を作りなおした（作品一覧の更新）"
+          for k in 1 2 3; do
+            if git push; then break; fi
+            git fetch origin main && git reset --hard origin/main && node tools/next-new.mjs && git add next/next.json && (git commit -m "次のゲーム：最新作を作りなおした（作品一覧の更新）" || true)
+          done
+      - name: ホームページを作りなおす合図
+        if: steps.mk.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
