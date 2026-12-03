@@ -2,7 +2,7 @@
 // ・結果画面のボタンの下（広告の帯の上）に「▶ 次のゲーム 右にスライド」の行を足す
 // ・右にスライドするか押すと「おすすめの画面」に切りかわる（帯 → おすすめ3つ → 大きい広告。広告はスマホのときだけ）
 // ・左にスライドするか右上の ✖ で結果画面に戻る
-// ・おすすめは next.json（1時間ごとに自動で作る）の「いま遊ばれている1位・2位」と「最新作」。固定の作品があれば「注目」としていちばん上。2番目の枠はいつも「注目！」で SugarLand。自分の作品は出さない
+// ・おすすめは next.json（1時間ごとに自動で作る）の「いま遊ばれている1位・2位」と「最新作」。固定の作品があれば「注目」としていちばん上。2番目の枠は「注目！」で SugarLand（大目標を達成したら自動で外れる）。自分の作品は出さない
 // ・おすすめの画面を出しているあいだは、結果画面の広告の場所を隠す（広告の上に画面を重ねないため。AdMax規約 第10条12号(2)）
 // ・おすすめの画面の広告は、開いてから1.2秒は押せない。同じ広告の読みこみは30秒に1回まで
 // ・おすすめに並んだ作品が配信中なら、そのカードの絵に「● 配信中」の帯を出す（開くたびに確かめる。1分に1回まで）。配信の一覧がある作品は下の LIVE に足す
@@ -78,9 +78,9 @@
       // 固定の作品（pin）は「注目」、それ以外は本当の順位で「いま1位」「いま2位」
       var top = (D.top || []).filter(ok), out = [], rank = 0;
       for (var i = 0; i < top.length && out.length < 2; i++) out.push([top[i].pin ? t.pin : (rank++ === 0 ? t.t1 : t.t2), top[i]]);
-      // 注目！：2番目の枠に SugarLand（アリのMMO）をいつも出す（1位・最新作はそのまま）
+      // 注目！：2番目の枠に SugarLand（アリのMMO）を出す（1位・最新作はそのまま）。SugarLand の大目標（はじめての角砂糖）が達成されたら自動で外れる。サーバーに届かないときも外す
       var FT = { g: 'sugarland', name: 'SugarLand', n: { en: 'SugarLand', zh: 'SugarLand', ko: 'SugarLand' }, img: 'https://ws.nasubi-no-oniwa.com/field/icon-512.png', u: 'https://ws.nasubi-no-oniwa.com/field/' };
-      if (ok(FT)) { out = out.filter(function (p) { return p[1].g !== FT.g; }).slice(0, 1); out.push([t.ft, FT]); }
+      if (ST && ST.goal === 0 && ok(FT)) { out = out.filter(function (p) { return p[1].g !== FT.g; }).slice(0, 1); out.push([t.ft, FT]); }
       var nw = (D.new || []).filter(function (x) { return ok(x) && out.every(function (p) { return p[1].g !== x.g; }); })[0];
       if (nw) out.push([t.nw, nw]);
       return out;
@@ -189,11 +189,16 @@
       try { new MutationObserver(function () { placeRows(); }).observe(document.body, { childList: true, subtree: true }); } catch (_) {}
       setInterval(placeRows, 1500);
     }
+    var ST = null;
     function load() {
+      var wait = 2, go = function () { if (--wait === 0 && D) start(); };
       var x = new XMLHttpRequest();
       x.open('GET', BASE + 'next/next.json?h=' + Math.floor(Date.now() / 600000), true);
-      x.onload = function () { try { if (x.status === 200) { D = JSON.parse(x.responseText); start(); } } catch (e) { try { console.log('nasubi-next:', e && e.message); } catch (_) {} } };
-      x.send();
+      x.onload = function () { try { if (x.status === 200) D = JSON.parse(x.responseText); } catch (e) { try { console.log('nasubi-next:', e && e.message); } catch (_) {} } go(); };
+      x.onerror = go; x.send();
+      // SugarLand がクリア済みか（大目標を達成したら「注目！」を外す）。3秒で答えがなければ外す
+      var y = new XMLHttpRequest(), yd = 0, yf = function () { if (yd) return; yd = 1; try { if (y.status === 200) ST = JSON.parse(y.responseText); } catch (_) {} go(); };
+      try { y.open('GET', 'https://ws.nasubi-no-oniwa.com/field/status.json?t=' + Date.now(), true); y.timeout = 3000; y.onload = yf; y.onerror = yf; y.ontimeout = yf; y.send(); } catch (_) { yf(); }
     }
     if (document.body) load(); else document.addEventListener('DOMContentLoaded', load);
   } catch (e) {}
