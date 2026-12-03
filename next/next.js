@@ -2,7 +2,7 @@
 // ・結果画面のボタンの下（広告の帯の上）に「▶ 次のゲーム 右にスライド」の行を足す
 // ・右にスライドするか押すと「おすすめの画面」に切りかわる（帯 → おすすめ3つ → 大きい広告。広告はスマホのときだけ）
 // ・左にスライドするか右上の ✖ で結果画面に戻る
-// ・おすすめは next.json（1時間ごとに自動で作る）の「いま遊ばれている1位・2位」と「最新作」。固定の作品があれば「注目」としていちばん上。自分の作品は出さない
+// ・おすすめは next.json（1時間ごとに自動で作る）の「いま遊ばれている1位・2位」と「最新作」。固定の作品があれば「注目」としていちばん上。2番目の枠はいつも「注目！」で SugarLand。自分の作品は出さない
 // ・おすすめの画面を出しているあいだは、結果画面の広告の場所を隠す（広告の上に画面を重ねないため。AdMax規約 第10条12号(2)）
 // ・おすすめの画面の広告は、開いてから1.2秒は押せない。同じ広告の読みこみは30秒に1回まで
 // ・おすすめに並んだ作品が配信中なら、そのカードの絵に「● 配信中」の帯を出す（開くたびに確かめる。1分に1回まで）。配信の一覧がある作品は下の LIVE に足す
@@ -21,10 +21,10 @@
     var AD = ADB, AD2 = ADB + 'big.html', LOCK = 1200, MIN = 30000;
     var lang = (navigator.language || 'ja').slice(0, 2).toLowerCase();
     var T = {
-      ja: { row: '次のゲーム　右にスライド', ttl: '次はこれで遊ぶ？', back: '◀ 左にスライドか ✖ で、結果にもどる', t1: 'いま1位', t2: 'いま2位', nw: '最新作', pin: '注目', lv: '配信中', fl1: '新作を毎日出してます', fl2: 'ニワ師をフォロー' },
-      en: { row: 'Next game — slide right', ttl: 'Play this next?', back: '◀ Slide left or tap ✖ to go back', t1: 'Top now', t2: '#2 now', nw: 'Newest', pin: 'Featured', lv: 'LIVE', fl1: 'New games every day', fl2: 'Follow Niwashi' },
-      zh: { row: '下一個遊戲　往右滑', ttl: '接下來玩這個？', back: '◀ 往左滑或按 ✖ 回到結果', t1: '現在第1名', t2: '現在第2名', nw: '最新作', pin: '注目', lv: '直播中', fl1: '每天都有新作', fl2: '追蹤 ニワ師' },
-      ko: { row: '다음 게임　오른쪽으로 밀기', ttl: '다음엔 이거 할래?', back: '◀ 왼쪽으로 밀거나 ✖ 로 결과로 돌아가기', t1: '지금 1위', t2: '지금 2위', nw: '최신작', pin: '주목', lv: '방송 중', fl1: '매일 신작 공개', fl2: 'ニワ師 팔로우' }
+      ja: { row: '次のゲーム　右にスライド', ttl: '次はこれで遊ぶ？', back: '◀ 左にスライドか ✖ で、結果にもどる', t1: 'いま1位', t2: 'いま2位', nw: '最新作', pin: '注目', ft: '注目！', lv: '配信中', fl1: '新作を毎日出してます', fl2: 'ニワ師をフォロー' },
+      en: { row: 'Next game — slide right', ttl: 'Play this next?', back: '◀ Slide left or tap ✖ to go back', t1: 'Top now', t2: '#2 now', nw: 'Newest', pin: 'Featured', ft: 'Featured!', lv: 'LIVE', fl1: 'New games every day', fl2: 'Follow Niwashi' },
+      zh: { row: '下一個遊戲　往右滑', ttl: '接下來玩這個？', back: '◀ 往左滑或按 ✖ 回到結果', t1: '現在第1名', t2: '現在第2名', nw: '最新作', pin: '注目', ft: '注目！', lv: '直播中', fl1: '每天都有新作', fl2: '追蹤 ニワ師' },
+      ko: { row: '다음 게임　오른쪽으로 밀기', ttl: '다음엔 이거 할래?', back: '◀ 왼쪽으로 밀거나 ✖ 로 결과로 돌아가기', t1: '지금 1위', t2: '지금 2위', nw: '최신작', pin: '주목', ft: '주목!', lv: '방송 중', fl1: '매일 신작 공개', fl2: 'ニワ師 팔로우' }
     };
     var t = T[lang] || T.en;
     // 配信中かどうかの置き場所（だれでも読める所だけ）。list：配信の一覧（中身があれば配信中）、flag：{on:true} の印
@@ -67,6 +67,7 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nm(x) { return (lang !== 'ja' && x.n && x.n[lang]) || (lang !== 'ja' && x.n && x.n.en) || x.name; }
     function ev(name) { try { if (typeof window.gtag === 'function') window.gtag('event', name, { from_game: C.g }); } catch (_) {} }
+    function IU(i) { return /^https?:/.test(i) ? i : BASE + i; }
     function stop(e) { try { e.stopPropagation(); } catch (_) {} }
 
     function pick() {
@@ -77,6 +78,9 @@
       // 固定の作品（pin）は「注目」、それ以外は本当の順位で「いま1位」「いま2位」
       var top = (D.top || []).filter(ok), out = [], rank = 0;
       for (var i = 0; i < top.length && out.length < 2; i++) out.push([top[i].pin ? t.pin : (rank++ === 0 ? t.t1 : t.t2), top[i]]);
+      // 注目！：2番目の枠に SugarLand（アリのMMO）をいつも出す（1位・最新作はそのまま）
+      var FT = { g: 'sugarland', name: 'SugarLand', n: { en: 'SugarLand', zh: 'SugarLand', ko: 'SugarLand' }, img: 'https://ws.nasubi-no-oniwa.com/field/icon-512.png', u: 'https://ws.nasubi-no-oniwa.com/field/' };
+      if (ok(FT)) { out = out.filter(function (p) { return p[1].g !== FT.g; }).slice(0, 1); out.push([t.ft, FT]); }
       var nw = (D.new || []).filter(function (x) { return ok(x) && out.every(function (p) { return p[1].g !== x.g; }); })[0];
       if (nw) out.push([t.nw, nw]);
       return out;
@@ -86,7 +90,7 @@
     function mkRow() {
       var r = el('div', 'display:block;position:relative;box-sizing:border-box;width:100%;max-width:320px;height:46px;margin:18px auto 0;padding:0;border-radius:23px;background:#e9eef8;box-shadow:inset 0 0 0 2px #3a7bd5;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;flex:0 0 auto;align-self:center;transform:none');
       r.className = 'nsb-next';
-      var th = picks.map(function (p) { return p[1].img ? '<img alt="" src="' + esc(BASE + p[1].img) + '" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-left:3px;opacity:.85;display:block">' : ''; }).join('');
+      var th = picks.map(function (p) { return p[1].img ? '<img alt="" src="' + esc(IU(p[1].img)) + '" style="width:26px;height:26px;border-radius:6px;object-fit:cover;margin-left:3px;opacity:.85;display:block">' : ''; }).join('');
       r.innerHTML = '<div class="k" style="position:absolute;left:4px;top:4px;width:38px;height:38px;border-radius:50%;background:#3a7bd5;color:#fff;font:bold 18px/38px sans-serif;text-align:center;z-index:2">▶</div>' +
         '<div style="position:absolute;left:52px;right:' + (th ? 96 : 12) + 'px;top:0;bottom:0;display:flex;align-items:center;font:bold 13px sans-serif;color:#2d5fa8;white-space:nowrap;overflow:hidden">' + esc(t.row) + '</div>' +
         '<div style="position:absolute;right:12px;top:10px;display:flex">' + th + '</div>';
@@ -122,9 +126,9 @@
       p.className = 'nsb-next-panel';
       var cards = picks.map(function (q) {
         var x = q[1];
-        return '<a href="' + esc(GU(x)) + '" data-g="' + esc(x.g) + '" style="flex:1 1 0;max-width:112px;min-width:0;display:block;text-decoration:none;color:#222;background:#fff;border:1px solid #ddd;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.12)">' +
-          '<div style="font:bold 11px sans-serif;color:#fff;background:' + (q[0] === t.nw ? '#e0457b' : q[0] === t.pin ? '#e8900c' : '#3a7bd5') + ';padding:3px 0">' + esc(q[0]) + '</div>' +
-          '<div style="position:relative">' + (x.img ? '<img alt="" src="' + esc(BASE + x.img) + '" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block">' : '<div style="aspect-ratio:1/1;background:#f1ede4"></div>') +
+        return '<a href="' + esc(GU(x)) + '" data-g="' + esc(x.g) + '" style="flex:1 1 0;max-width:112px;min-width:0;display:block;text-decoration:none;color:#222;background:#fff;border:' + (q[0] === t.ft ? '2px solid #e8900c' : '1px solid #ddd') + ';border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.12)">' +
+          '<div style="font:bold 11px sans-serif;color:#fff;background:' + (q[0] === t.nw ? '#e0457b' : (q[0] === t.pin || q[0] === t.ft) ? '#e8900c' : '#3a7bd5') + ';padding:3px 0">' + esc(q[0]) + '</div>' +
+          '<div style="position:relative">' + (x.img ? '<img alt="" src="' + esc(IU(x.img)) + '" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block">' : '<div style="aspect-ratio:1/1;background:#f1ede4"></div>') +
           (LIVE[x.g] ? '<div data-lv="' + esc(x.g) + '" style="display:none;position:absolute;left:0;right:0;bottom:0;background:#e5262b;color:#fff;font:bold 11px sans-serif;padding:3px 0;letter-spacing:.05em">● ' + esc(t.lv) + '</div>' : '') + '</div>' +
           '<div style="font:bold 12px sans-serif;padding:6px 3px 8px;line-height:1.25;word-break:break-all">' + esc(nm(x)) + '</div></a>';
       }).join('');
